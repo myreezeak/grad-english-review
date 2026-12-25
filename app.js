@@ -16,13 +16,17 @@
     starredSentences: {} // { [sId]: true }
   };
 
+  function cloneDefault() {
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return structuredClone(defaultState);
-      return { ...structuredClone(defaultState), ...JSON.parse(raw) };
-    } catch {
-      return structuredClone(defaultState);
+      if (!raw) return cloneDefault();
+      return Object.assign(cloneDefault(), JSON.parse(raw));
+    } catch (e) {
+      return cloneDefault();
     }
   }
 
