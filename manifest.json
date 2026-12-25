@@ -1,0 +1,9 @@
+{
+  "name": "研究生英语期末刷题本",
+  "short_name": "英语复习",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f5f0",
+  "theme_color": "#1e3a5f",
+  "description": "研究生英语综合教程(1) 5篇课文翻译、完形四选一与52道单选原题手机刷题本"
+}
