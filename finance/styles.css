@@ -652,6 +652,92 @@ html, body {
   padding: 1px 3px 0;
 }
 
+.m-boxed {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1.5px solid var(--accent);
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.m-fn {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.m-quad {
+  display: inline-block;
+  width: 1.5em;
+}
+
+/* Tables inside study points */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.study-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.study-table th,
+.study-table td {
+  padding: 7px 9px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.study-table th {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.study-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Embedded SVG Figures (light card frame for crisp readability in dark mode too) */
+.svg-figure {
+  margin: 10px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px;
+}
+
+.svg-figure-cap {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.svg-figure-frame {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 6px;
+  border: 1px solid rgba(28, 36, 48, 0.08);
+  overflow: hidden;
+}
+
+.svg-figure-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
 /* Diagrams */
 .diagram-card {
   background: var(--surface);
