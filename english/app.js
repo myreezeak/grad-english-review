@@ -113,6 +113,10 @@
   }
 
   function applyTheme() {
+    const shared = localStorage.getItem('myree_study_theme');
+    if (shared && shared !== state.theme) {
+      state.theme = shared;
+    }
     document.documentElement.setAttribute('data-theme', state.theme);
     document.documentElement.style.setProperty('--read-size', state.readSize + 'px');
   }
@@ -132,6 +136,8 @@
     $('#topbar-title').textContent = title;
     $('#topbar-sub').textContent = sub;
     $('#btn-back').classList.toggle('hidden', !showBack);
+    const hubBtn = $('#btn-hub');
+    if (hubBtn) hubBtn.classList.toggle('hidden', showBack);
   }
 
   function setActiveNav(tab) {
@@ -793,6 +799,7 @@
     // Theme toggle
     if (target.closest('#btn-theme')) {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('myree_study_theme', state.theme); } catch {}
       saveState();
       applyTheme();
       return;

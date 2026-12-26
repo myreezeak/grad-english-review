@@ -1,9 +1,9 @@
 {
-  "name": "研究生英语期末刷题本",
-  "short_name": "英语复习",
+  "name": "研究生期末复习本",
+  "short_name": "期末复习本",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f6f5f0",
   "theme_color": "#1e3a5f",
-  "description": "研究生英语综合教程(1) 5篇课文翻译、完形四选一与52道单选原题手机刷题本"
+  "description": "多学科手机复习本：高级财务管理背诵库、研究生英语刷题本，预留微观经济学、管理学与计量经济学"
 }
