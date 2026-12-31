@@ -2,6 +2,7 @@
   'use strict';
 
   const DATA = window.FINANCE_REVIEW_DATA;
+  const PRAC = window.FINANCE_PRACTICE_DATA || { meta: { totalItems: 0, counts: { A: 0, B: 0, C: 0 } }, items: [] };
   const STORAGE_KEY = 'myree_grad_finance_v2';
   const THEME_KEY = 'myree_study_theme';
 
@@ -9,7 +10,9 @@
     fontSize: 15,
     mastery: {}, // { [itemId]: 'forgot' | 'fuzzy' | 'mastered' }
     starred: {}, // { [itemId]: true }
-    maskMode: false
+    maskMode: false,
+    pracStatus: {}, // { [pracId]: 'wrong' | 'doubt' | 'correct' }
+    pracStarred: {} // { [pracId]: true }
   };
 
   function loadState() {
@@ -56,6 +59,16 @@
 
   let catFilter = 'all';
   let catOpenSet = new Set();
+
+  // Practice view state
+  let pracTier = 'A'; // A | B | C | all | mistakes | starred
+  let pracChapter = 'all';
+  let pracShuffle = false;
+  let pracViewMode = 'card'; // card | list
+  let pracFormulaOpen = false;
+  let pracQueue = [];
+  let pracIndex = 0;
+  let pracShowAns = false;
 
   const $ = (sel) => document.querySelector(sel);
   const escapeHtml = (str) =>
@@ -597,59 +610,240 @@
     $('#app-main').innerHTML = html;
   }
 
+  function getPracChapters() {
+    const map = new Map();
+    for (const item of PRAC.items) {
+      if (!map.has(item.chapter)) {
+        map.set(item.chapter, { name: item.chapter, short: item.chapterShort, count: 0 });
+      }
+      map.get(item.chapter).count++;
+    }
+    return Array.from(map.values());
+  }
+
+  function filterPracItems(tier, chapter = 'all') {
+    return PRAC.items.filter((item) => {
+      if (chapter !== 'all' && item.chapter !== chapter) return false;
+      const st = state.pracStatus[item.id];
+      if (tier === 'A' || tier === 'B' || tier === 'C') return item.tier === tier;
+      if (tier === 'mistakes') return st === 'wrong' || st === 'doubt';
+      if (tier === 'starred') return Boolean(state.pracStarred[item.id]);
+      return true;
+    });
+  }
+
+  function buildPracQueue(keepId = null) {
+    let list = filterPracItems(pracTier, pracChapter);
+    if (pracShuffle) list = shuffle(list);
+    pracQueue = list;
+    if (keepId) {
+      const idx = pracQueue.findIndex((x) => x.id === keepId);
+      pracIndex = idx >= 0 ? idx : 0;
+    } else {
+      pracIndex = 0;
+    }
+    pracShowAns = false;
+  }
+
+  function getPracStatusMeta(id) {
+    const st = state.pracStatus[id];
+    if (st === 'correct') return { cls: 'mastered', label: '已做对' };
+    if (st === 'doubt') return { cls: 'fuzzy', label: '存疑' };
+    if (st === 'wrong') return { cls: 'forgot', label: '做错' };
+    return { cls: 'unseen', label: '未做' };
+  }
+
   function renderPractice() {
     const rows = DATA.formulaChecklist || [];
-    const tableHtml = rows.length
+    const total = PRAC.items.length;
+    let correctCount = 0;
+    let mistakeCount = 0;
+    for (const item of PRAC.items) {
+      const st = state.pracStatus[item.id];
+      if (st === 'correct') correctCount++;
+      else if (st === 'wrong' || st === 'doubt') mistakeCount++;
+    }
+
+    const formulaDrawerHtml = rows.length
       ? `
-      <section class="card">
-        <div class="section-head" style="margin-top:0">
-          <span>📐 考场计算核心公式与防丢分铁律</span>
-          <span>考前 5 分钟速扫</span>
+      <section class="card formula-drawer">
+        <div class="formula-drawer-head" id="btn-toggle-formula">
+          <span>📐 考场计算公式与两期二叉树防丢分铁律</span>
+          <span style="font-size:12px;color:var(--text-muted)">${pracFormulaOpen ? '收起 ▲' : '展开速查 ▼'}</span>
         </div>
-        <div class="prompt-quote" style="margin-bottom:10px">
-          <strong>考场必带：</strong>科学计算器（不给系数表，手算复利/年金现值系数）+ 直尺（画资本市场线 / 卖权—买权平价图 / 两期二叉树 4 张图）。
-        </div>
-        <div class="table-wrap">
-          <table class="study-table">
-            <thead>
-              <tr>
-                <th style="min-width:96px">模块</th>
-                <th style="min-width:180px">必背公式 / 铁律</th>
-                <th style="min-width:160px">老师录音特别提醒</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows
-                .map(
-                  (r) => `
-                <tr>
-                  <td>${r.moduleHtml}</td>
-                  <td>${r.formulaHtml}</td>
-                  <td>${r.tipHtml}</td>
-                </tr>
-              `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
+        ${
+          pracFormulaOpen
+            ? `
+          <div class="formula-drawer-body">
+            <div class="prompt-quote" style="margin-bottom:8px">
+              <strong>考场必带：</strong>科学计算器（不给系数表，手算复利/年金现值系数）+ 直尺（画资本市场线 / 卖权—买权平价图 / 两期二叉树 4 张图）。
+            </div>
+            <div class="table-wrap">
+              <table class="study-table">
+                <thead>
+                  <tr>
+                    <th style="min-width:90px">模块</th>
+                    <th style="min-width:170px">必背公式 / 铁律</th>
+                    <th style="min-width:150px">老师录音特别提醒</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows
+                    .map(
+                      (r) => `
+                    <tr>
+                      <td>${r.moduleHtml}</td>
+                      <td>${r.formulaHtml}</td>
+                      <td>${r.tipHtml}</td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `
+            : ''
+        }
       </section>
       `
       : '';
 
-    $('#app-main').innerHTML = `
-      ${tableHtml}
-      <div class="card coming-card">
-        <div class="coming-emoji">🧮</div>
-        <h2 style="margin:0 0 6px;font-size:17px">计算题库分步自测 · 预留位置</h2>
-        <p style="margin:0;font-size:13px;color:var(--text-muted)">
-          当前已内置 4 道计算题的核心公式与两期二叉树铁律速查；后续上传完整《计算题库》后将在此接入分步刷题模块。
-        </p>
-        <div style="margin-top:14px">
-          <button class="pill-btn primary" data-go-tab="flashcards">回去背诵刷卡 →</button>
-        </div>
+    const counts = PRAC.meta.counts || { A: 0, B: 0, C: 0 };
+    const tiers = [
+      { id: 'A', label: `A类重点(${counts.A})` },
+      { id: 'B', label: `B类相关(${counts.B})` },
+      { id: 'C', label: `C类(${counts.C})` },
+      { id: 'all', label: `全部(${total})` },
+      { id: 'mistakes', label: `错题/存疑(${mistakeCount})` },
+      { id: 'starred', label: '收藏' }
+    ];
+    const chapters = getPracChapters();
+
+    let html = `
+      ${formulaDrawerHtml}
+      <div class="prac-summary-bar">
+        <span>计算题库 v1.9 · 已做对 <strong>${correctCount}/${total}</strong>${mistakeCount ? ` · 错题/存疑 <strong>${mistakeCount}</strong>` : ''}</span>
+        <button id="btn-prac-mode" class="pill-btn" style="padding:3px 9px;font-size:12px">
+          ${pracViewMode === 'card' ? '📑 切列表' : '🃏 切刷题'}
+        </button>
+      </div>
+      <div class="chip-row">
+        ${tiers
+          .map(
+            (f) => `<button class="chip ${pracTier === f.id ? 'active' : ''}" data-prac-tier="${f.id}">${f.label}</button>`
+          )
+          .join('')}
+      </div>
+      <div class="toolbar-row">
+        <select id="prac-chapter-select" class="select-input" aria-label="按章节筛选习题">
+          <option value="all" ${pracChapter === 'all' ? 'selected' : ''}>全部章节（${pracQueue.length}题）</option>
+          ${chapters
+            .map(
+              (c) =>
+                `<option value="${escapeHtml(c.name)}" ${pracChapter === c.name ? 'selected' : ''}>${escapeHtml(c.short)}（${c.count}）</option>`
+            )
+            .join('')}
+        </select>
+        <button id="btn-prac-shuffle" class="pill-btn ${pracShuffle ? 'active' : ''}">🔀 乱序</button>
       </div>
     `;
+
+    if (pracQueue.length === 0) {
+      html += `
+        <div class="card empty-state">
+          <div style="font-size:32px;margin-bottom:8px">🎉</div>
+          <div style="font-weight:700;color:var(--text);margin-bottom:6px">当前筛选条件下暂无习题</div>
+          <button class="pill-btn primary" data-prac-tier="A">切回 A类重点</button>
+        </div>
+      `;
+      $('#app-main').innerHTML = html;
+      return;
+    }
+
+    if (pracViewMode === 'list') {
+      html += pracQueue
+        .map((item) => {
+          const st = getPracStatusMeta(item.id);
+          return `
+            <div class="prac-list-item" data-prac-jump="${escapeHtml(item.id)}">
+              <div class="prac-list-top">
+                <div class="badge-group">
+                  <span class="tier-badge tier-${item.tier}">${item.tier}类</span>
+                  <span class="code-badge">${escapeHtml(item.id)}</span>
+                  <span class="status-badge ${st.cls}">${st.label}</span>
+                </div>
+                <span style="font-size:12px;color:var(--text-muted)">${escapeHtml(item.chapterShort)} ›</span>
+              </div>
+              <div class="prac-list-title">${escapeHtml(item.title)}</div>
+            </div>
+          `;
+        })
+        .join('');
+      $('#app-main').innerHTML = html;
+      return;
+    }
+
+    if (pracIndex >= pracQueue.length) pracIndex = 0;
+    const item = pracQueue[pracIndex];
+    const st = getPracStatusMeta(item.id);
+    const isStarred = Boolean(state.pracStarred[item.id]);
+    const currentRating = state.pracStatus[item.id] || '';
+    const tierLabel = item.tier === 'A' ? 'A类 · 老师重点' : item.tier === 'B' ? 'B类 · 相关训练' : 'C类 · 非重点';
+
+    html += `
+      <article class="card">
+        <div class="card-meta-top">
+          <div class="badge-group">
+            <span class="tier-badge tier-${item.tier}">${tierLabel}</span>
+            <span class="code-badge">${escapeHtml(item.id)}</span>
+            <span class="status-badge ${st.cls}">${st.label}</span>
+          </div>
+          <button class="star-btn ${isStarred ? 'starred' : ''}" data-prac-star="${escapeHtml(item.id)}" aria-label="收藏习题">
+            ${isStarred ? '★' : '☆'}
+          </button>
+        </div>
+
+        <div class="card-sub-meta" style="margin-top:4px">${escapeHtml(item.chapter)}</div>
+        <div class="prac-stem">${item.stemHtml}</div>
+
+        ${
+          !pracShowAns
+            ? `
+          <div class="recall-box">
+            <div class="recall-hint">先在草稿纸上独立列式计算，再点击核对参考答案</div>
+            <div class="reveal-actions">
+              <button id="btn-prac-toggle-ans" class="pill-btn primary">查看参考答案</button>
+            </div>
+          </div>
+        `
+            : `
+          <div class="prac-answer-box">
+            <div class="prac-answer-label">参考答案与关键步骤</div>
+            ${item.answerHtml}
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+            <button id="btn-prac-toggle-ans" class="pill-btn" style="padding:4px 10px;font-size:12px">收起答案</button>
+          </div>
+        `
+        }
+
+        <div class="rate-bar">
+          <button class="rate-btn forgot ${currentRating === 'wrong' ? 'selected' : ''}" data-prac-rate="wrong" data-id="${escapeHtml(item.id)}">❌ 做错</button>
+          <button class="rate-btn fuzzy ${currentRating === 'doubt' ? 'selected' : ''}" data-prac-rate="doubt" data-id="${escapeHtml(item.id)}">🤔 存疑</button>
+          <button class="rate-btn mastered ${currentRating === 'correct' ? 'selected' : ''}" data-prac-rate="correct" data-id="${escapeHtml(item.id)}">✅ 做对</button>
+        </div>
+
+        <div class="nav-pager">
+          <button id="btn-prac-prev" class="pill-btn" ${pracIndex === 0 ? 'disabled' : ''}>← 上一题</button>
+          <span class="pager-info">${pracIndex + 1} / ${pracQueue.length}</span>
+          <button id="btn-prac-next" class="pill-btn" ${pracIndex >= pracQueue.length - 1 ? 'disabled' : ''}>下一题 →</button>
+        </div>
+      </article>
+    `;
+
+    $('#app-main').innerHTML = html;
   }
 
   function setActiveNav(tab) {
@@ -901,6 +1095,95 @@
       render();
       return;
     }
+
+    // Practice tab events
+    if (target.closest('#btn-toggle-formula')) {
+      pracFormulaOpen = !pracFormulaOpen;
+      renderPractice();
+      return;
+    }
+
+    if (target.closest('#btn-prac-mode')) {
+      pracViewMode = pracViewMode === 'card' ? 'list' : 'card';
+      renderPractice();
+      return;
+    }
+
+    const pracTierBtn = target.closest('[data-prac-tier]');
+    if (pracTierBtn) {
+      pracTier = pracTierBtn.dataset.pracTier;
+      buildPracQueue();
+      renderPractice();
+      return;
+    }
+
+    if (target.closest('#btn-prac-shuffle')) {
+      pracShuffle = !pracShuffle;
+      buildPracQueue();
+      renderPractice();
+      return;
+    }
+
+    const pracJump = target.closest('[data-prac-jump]');
+    if (pracJump) {
+      const id = pracJump.dataset.pracJump;
+      const idx = pracQueue.findIndex((x) => x.id === id);
+      if (idx >= 0) pracIndex = idx;
+      pracShowAns = false;
+      pracViewMode = 'card';
+      renderPractice();
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    if (target.closest('#btn-prac-toggle-ans')) {
+      pracShowAns = !pracShowAns;
+      renderPractice();
+      return;
+    }
+
+    const pracStar = target.closest('[data-prac-star]');
+    if (pracStar) {
+      const id = pracStar.dataset.pracStar;
+      state.pracStarred[id] = !state.pracStarred[id];
+      saveState();
+      renderPractice();
+      return;
+    }
+
+    const pracRate = target.closest('[data-prac-rate]');
+    if (pracRate) {
+      const id = pracRate.dataset.id;
+      state.pracStatus[id] = pracRate.dataset.pracRate;
+      saveState();
+      if (pracIndex < pracQueue.length - 1) {
+        pracIndex++;
+        pracShowAns = false;
+      }
+      renderPractice();
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    if (target.closest('#btn-prac-prev')) {
+      if (pracIndex > 0) {
+        pracIndex--;
+        pracShowAns = false;
+        renderPractice();
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+
+    if (target.closest('#btn-prac-next')) {
+      if (pracIndex < pracQueue.length - 1) {
+        pracIndex++;
+        pracShowAns = false;
+        renderPractice();
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
   });
 
   document.addEventListener('change', (e) => {
@@ -908,12 +1191,18 @@
       fcChapter = e.target.value;
       buildQueue();
       renderFlashcards();
+    } else if (e.target && e.target.id === 'prac-chapter-select') {
+      pracChapter = e.target.value;
+      buildPracQueue();
+      renderPractice();
     }
   });
 
   // Boot
+  if (location.hash === '#practice') currentTab = 'practice';
   applyTheme(getTheme());
   applyFontSize();
   buildQueue();
+  buildPracQueue();
   render();
 })();

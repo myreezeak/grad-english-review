@@ -187,7 +187,7 @@
           <span class="tag ok">${fin.essayCount} 论述(≥450字) + ${fin.shortCount} 简答</span>
           <span class="tag">关键词遮罩</span>
           <span class="tag">内置2张考点图</span>
-          <span class="tag">计算公式速查</span>
+          <span class="tag ok">106道计算习题(A/B/C)</span>
         </div>
         <div class="progress-wrap">
           <div class="progress-meta">
