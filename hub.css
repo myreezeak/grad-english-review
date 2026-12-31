@@ -223,6 +223,10 @@ html, body {
   border-left: 4px solid var(--accent);
 }
 
+.subject-card.management {
+  border-left: 4px solid var(--ok);
+}
+
 .subject-card.secondary {
   border-left: 4px solid var(--primary);
 }
@@ -256,6 +260,10 @@ html, body {
   background: var(--accent-soft);
 }
 
+.subject-icon.management {
+  background: var(--ok-soft);
+}
+
 .subject-icon.english {
   background: var(--primary-soft);
 }
@@ -283,6 +291,10 @@ html, body {
 
 .subject-card.featured .enter-pill {
   background: var(--accent);
+}
+
+.subject-card.management .enter-pill {
+  background: var(--ok);
 }
 
 .tag-row {

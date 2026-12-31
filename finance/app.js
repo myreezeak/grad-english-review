@@ -2,7 +2,7 @@
   'use strict';
 
   const DATA = window.FINANCE_REVIEW_DATA;
-  const STORAGE_KEY = 'myree_grad_finance_v1';
+  const STORAGE_KEY = 'myree_grad_finance_v2';
   const THEME_KEY = 'myree_study_theme';
 
   const defaultState = {
@@ -598,21 +598,55 @@
   }
 
   function renderPractice() {
+    const rows = DATA.formulaChecklist || [];
+    const tableHtml = rows.length
+      ? `
+      <section class="card">
+        <div class="section-head" style="margin-top:0">
+          <span>📐 考场计算核心公式与防丢分铁律</span>
+          <span>考前 5 分钟速扫</span>
+        </div>
+        <div class="prompt-quote" style="margin-bottom:10px">
+          <strong>考场必带：</strong>科学计算器（不给系数表，手算复利/年金现值系数）+ 直尺（画资本市场线 / 卖权—买权平价图 / 两期二叉树 4 张图）。
+        </div>
+        <div class="table-wrap">
+          <table class="study-table">
+            <thead>
+              <tr>
+                <th style="min-width:96px">模块</th>
+                <th style="min-width:180px">必背公式 / 铁律</th>
+                <th style="min-width:160px">老师录音特别提醒</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map(
+                  (r) => `
+                <tr>
+                  <td>${r.moduleHtml}</td>
+                  <td>${r.formulaHtml}</td>
+                  <td>${r.tipHtml}</td>
+                </tr>
+              `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      `
+      : '';
+
     $('#app-main').innerHTML = `
+      ${tableHtml}
       <div class="card coming-card">
         <div class="coming-emoji">🧮</div>
-        <h2 style="margin:0 0 6px;font-size:18px">财管习题与计算模块 · 预留位置</h2>
+        <h2 style="margin:0 0 6px;font-size:17px">计算题库分步自测 · 预留位置</h2>
         <p style="margin:0;font-size:13px;color:var(--text-muted)">
-          当前阶段先集中攻克《背诵库》简答与论述题；后续随时接入《计算库》与分步计算自测，不影响现有背诵进度。
+          当前已内置 4 道计算题的核心公式与两期二叉树铁律速查；后续上传完整《计算题库》后将在此接入分步刷题模块。
         </p>
-        <div class="planned-list">
-          <div class="planned-item"><span>1️⃣</span><span>第一章：价值可加性与无套利套利组合构造</span></div>
-          <div class="planned-item"><span>2️⃣</span><span>第二章：资本市场线（CML）配置与 CAPM 折现率计算</span></div>
-          <div class="planned-item"><span>3️⃣</span><span>第四 / 八章：有税 WACC、利息税盾与 APV 估值法（已锁定）</span></div>
-          <div class="planned-item"><span>4️⃣</span><span>第十二章：两期二叉树期权定价与复制组合（已锁定 15 分）</span></div>
-        </div>
-        <div style="margin-top:16px">
-          <button class="pill-btn primary" data-go-tab="flashcards">先去背诵刷卡 →</button>
+        <div style="margin-top:14px">
+          <button class="pill-btn primary" data-go-tab="flashcards">回去背诵刷卡 →</button>
         </div>
       </div>
     `;

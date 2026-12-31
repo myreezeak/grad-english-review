@@ -2,7 +2,8 @@
   'use strict';
 
   const THEME_KEY = 'myree_study_theme';
-  const FIN_STORAGE_KEY = 'myree_grad_finance_v1';
+  const FIN_STORAGE_KEY = 'myree_grad_finance_v2';
+  const MGMT_STORAGE_KEY = 'myree_grad_management_v1';
   const ENG_STORAGE_KEY = 'myree_grad_english_v1';
 
   // Reserved subjects — flip status to 'ready' and add href when built
@@ -12,12 +13,6 @@
       icon: '📈',
       name: '微观经济学',
       note: '预留：核心模型、背诵与习题'
-    },
-    {
-      id: 'management',
-      icon: '🧭',
-      name: '管理学',
-      note: '预留：理论框架与简答背诵'
     },
     {
       id: 'econometrics',
@@ -87,6 +82,30 @@
     };
   }
 
+  function getManagementSummary() {
+    const data = window.MANAGEMENT_REVIEW_DATA || { meta: { totalItems: 0 }, items: [] };
+    const saved = loadJson(MGMT_STORAGE_KEY);
+    const mastery = saved.mastery || {};
+    const total = data.items.length;
+    let mastered = 0;
+    let fuzzy = 0;
+    let forgot = 0;
+    for (const item of data.items) {
+      const m = mastery[item.id];
+      if (m === 'mastered') mastered++;
+      else if (m === 'fuzzy') fuzzy++;
+      else if (m === 'forgot') forgot++;
+    }
+    const pct = total ? Math.round((mastered / total) * 100) : 0;
+    return {
+      total,
+      mastered,
+      fuzzy,
+      forgot,
+      pct
+    };
+  }
+
   function getEnglishSummary() {
     const data = window.ENGLISH_REVIEW_DATA || { units: [] };
     const saved = loadJson(ENG_STORAGE_KEY);
@@ -114,6 +133,7 @@
 
   function render() {
     const fin = getFinanceSummary();
+    const mgmt = getManagementSummary();
     const eng = getEnglishSummary();
     const dFin = daysUntil(fin.examDate);
     const dLabel = dFin !== null && dFin >= 0 ? `${dFin} 天` : '已开考';
@@ -133,16 +153,16 @@
         </div>
         <div class="hero-stats">
           <div class="hero-stat">
-            <div class="hero-stat-val">2</div>
+            <div class="hero-stat-val">3</div>
             <div class="hero-stat-lbl">已上线学科</div>
           </div>
           <div class="hero-stat">
             <div class="hero-stat-val">${fin.mastered}/${fin.total}</div>
-            <div class="hero-stat-lbl">财管背诵已掌握</div>
+            <div class="hero-stat-lbl">财管考场背诵</div>
           </div>
           <div class="hero-stat">
-            <div class="hero-stat-val">${eng.mcqDone}/${eng.mcqTotal}</div>
-            <div class="hero-stat-lbl">英语单选已掌握</div>
+            <div class="hero-stat-val">${mgmt.mastered}/${mgmt.total}</div>
+            <div class="hero-stat-lbl">管理学14考点</div>
           </div>
         </div>
       </section>
@@ -158,16 +178,16 @@
             <div class="subject-icon finance">📊</div>
             <div>
               <h3 class="subject-name">高级财务管理</h3>
-              <div class="subject-sub">当前主攻 · 考试日期 ${fin.examDate}</div>
+              <div class="subject-sub">考场直接默写版 · 考试日期 ${fin.examDate}</div>
             </div>
           </div>
           <span class="enter-pill">去背诵 →</span>
         </div>
         <div class="tag-row">
-          <span class="tag ok">背诵库 ${fin.shortCount} 简答 + ${fin.essayCount} 论述</span>
+          <span class="tag ok">${fin.essayCount} 论述(≥450字) + ${fin.shortCount} 简答</span>
           <span class="tag">关键词遮罩</span>
-          <span class="tag">内置考点图</span>
-          <span class="tag warn">习题模块预留</span>
+          <span class="tag">内置2张考点图</span>
+          <span class="tag">计算公式速查</span>
         </div>
         <div class="progress-wrap">
           <div class="progress-meta">
@@ -176,6 +196,34 @@
           </div>
           <div class="progress-bar">
             <div class="progress-fill" style="width:${fin.pct}%"></div>
+          </div>
+        </div>
+      </a>
+
+      <a class="subject-card management" href="./management/index.html">
+        <div class="subject-top">
+          <div class="subject-title-group">
+            <div class="subject-icon management">🧭</div>
+            <div>
+              <h3 class="subject-name">中级管理学</h3>
+              <div class="subject-sub">考场背诵手册 v2.0 · 何凌阳课件 + 教材补全</div>
+            </div>
+          </div>
+          <span class="enter-pill">去背诵 →</span>
+        </div>
+        <div class="tag-row">
+          <span class="tag ok">${mgmt.total} 核心考点 · 4大模块</span>
+          <span class="tag">60分案例雷达</span>
+          <span class="tag">关键词遮罩</span>
+          <span class="tag">含2处教材补充</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>已掌握 ${mgmt.mastered} / ${mgmt.total}${mgmt.fuzzy ? ` · 模糊 ${mgmt.fuzzy}` : ''}</span>
+            <span>${mgmt.pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${mgmt.pct}%"></div>
           </div>
         </div>
       </a>
