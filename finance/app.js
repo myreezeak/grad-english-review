@@ -345,17 +345,17 @@
           <div class="quick-btn-title">🔥 专攻未掌握</div>
           <div class="quick-btn-sub">还剩 ${unmasteredCount} 题待攻克</div>
         </button>
+        <button class="quick-btn" data-quick="practice">
+          <div class="quick-btn-title">🧮 计算题库 (${PRAC.items.length}题)</div>
+          <div class="quick-btn-sub">A类重点${(PRAC.meta.counts || {}).A || 0} + B/C类 + 公式速查</div>
+        </button>
         <button class="quick-btn" data-quick="essay">
           <div class="quick-btn-title">📝 论述题专项</div>
-          <div class="quick-btn-sub">已锁定主线 + 候选论述</div>
+          <div class="quick-btn-sub">2道完整论述（≥450字）</div>
         </button>
         <button class="quick-btn" data-quick="mask-catalog">
           <div class="quick-btn-title">🎯 关键词挖空</div>
           <div class="quick-btn-sub">点击加粗考点逐词自测</div>
-        </button>
-        <button class="quick-btn" data-quick="starred">
-          <div class="quick-btn-title">⭐ 重点收藏</div>
-          <div class="quick-btn-sub">已收藏 ${starredCount} 题</div>
         </button>
       </div>
 
@@ -905,6 +905,9 @@
         fcChapter = 'all';
         currentTab = 'flashcards';
         buildQueue();
+        render();
+      } else if (q === 'practice') {
+        currentTab = 'practice';
         render();
       } else if (q === 'essay') {
         fcFilter = 'essay';
