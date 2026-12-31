@@ -4,6 +4,7 @@
   const THEME_KEY = 'myree_study_theme';
   const FIN_STORAGE_KEY = 'myree_grad_finance_v2';
   const MGMT_STORAGE_KEY = 'myree_grad_management_v1';
+  const ECON_STORAGE_KEY = 'myree_grad_econometrics_v1';
   const ENG_STORAGE_KEY = 'myree_grad_english_v1';
 
   // Reserved subjects — flip status to 'ready' and add href when built
@@ -13,12 +14,6 @@
       icon: '📈',
       name: '微观经济学',
       note: '预留：核心模型、背诵与习题'
-    },
-    {
-      id: 'econometrics',
-      icon: '📐',
-      name: '计量经济学',
-      note: '预留：概念推导与去重题库'
     }
   ];
 
@@ -106,6 +101,29 @@
     };
   }
 
+  function getEconometricsSummary() {
+    const data = window.ECONOMETRICS_REVIEW_DATA || { meta: { totalItems: 0, weakCount: 0, formulaCount: 0 }, items: [] };
+    const saved = loadJson(ECON_STORAGE_KEY);
+    const mastery = saved.mastery || {};
+    const total = data.items.length;
+    let mastered = 0;
+    let fuzzy = 0;
+    for (const item of data.items) {
+      const m = mastery[item.id];
+      if (m === 'mastered') mastered++;
+      else if (m === 'fuzzy') fuzzy++;
+    }
+    const pct = total ? Math.round((mastered / total) * 100) : 0;
+    return {
+      total,
+      weakCount: data.meta.weakCount || 0,
+      formulaCount: data.meta.formulaCount || 0,
+      mastered,
+      fuzzy,
+      pct
+    };
+  }
+
   function getEnglishSummary() {
     const data = window.ENGLISH_REVIEW_DATA || { units: [] };
     const saved = loadJson(ENG_STORAGE_KEY);
@@ -134,6 +152,7 @@
   function render() {
     const fin = getFinanceSummary();
     const mgmt = getManagementSummary();
+    const econ = getEconometricsSummary();
     const eng = getEnglishSummary();
     const dFin = daysUntil(fin.examDate);
     const dLabel = dFin !== null && dFin >= 0 ? `${dFin} 天` : '已开考';
@@ -153,7 +172,7 @@
         </div>
         <div class="hero-stats">
           <div class="hero-stat">
-            <div class="hero-stat-val">3</div>
+            <div class="hero-stat-val">4</div>
             <div class="hero-stat-lbl">已上线学科</div>
           </div>
           <div class="hero-stat">
@@ -161,8 +180,8 @@
             <div class="hero-stat-lbl">财管考场背诵</div>
           </div>
           <div class="hero-stat">
-            <div class="hero-stat-val">${mgmt.mastered}/${mgmt.total}</div>
-            <div class="hero-stat-lbl">管理学14考点</div>
+            <div class="hero-stat-val">${econ.mastered}/${econ.total}</div>
+            <div class="hero-stat-lbl">计量薄弱背诵</div>
           </div>
         </div>
       </section>
@@ -224,6 +243,34 @@
           </div>
           <div class="progress-bar">
             <div class="progress-fill" style="width:${mgmt.pct}%"></div>
+          </div>
+        </div>
+      </a>
+
+      <a class="subject-card econometrics" href="./econometrics/index.html?v=20261231c">
+        <div class="subject-top">
+          <div class="subject-title-group">
+            <div class="subject-icon econometrics">📐</div>
+            <div>
+              <h3 class="subject-name">计量经济学</h3>
+              <div class="subject-sub">公式原理与个人薄弱点手册 · 孟勇刚 28 考点</div>
+            </div>
+          </div>
+          <span class="enter-pill">去背诵 →</span>
+        </div>
+        <div class="tag-row">
+          <span class="tag ok">${econ.total} 闪卡 · ${econ.weakCount} 个人薄弱</span>
+          <span class="tag">${econ.formulaCount} 条公式遮罩默写</span>
+          <span class="tag">KaTeX 高清公式</span>
+          <span class="tag">跨章易混对比</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>已掌握 ${econ.mastered} / ${econ.total}${econ.fuzzy ? ` · 模糊 ${econ.fuzzy}` : ''}</span>
+            <span>${econ.pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${econ.pct}%"></div>
           </div>
         </div>
       </a>

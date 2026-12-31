@@ -227,6 +227,10 @@ html, body {
   border-left: 4px solid var(--ok);
 }
 
+.subject-card.econometrics {
+  border-left: 4px solid #4338ca;
+}
+
 .subject-card.secondary {
   border-left: 4px solid var(--primary);
 }
@@ -264,6 +268,14 @@ html, body {
   background: var(--ok-soft);
 }
 
+.subject-icon.econometrics {
+  background: #e0e7ff;
+}
+
+[data-theme="dark"] .subject-icon.econometrics {
+  background: #272275;
+}
+
 .subject-icon.english {
   background: var(--primary-soft);
 }
@@ -295,6 +307,10 @@ html, body {
 
 .subject-card.management .enter-pill {
   background: var(--ok);
+}
+
+.subject-card.econometrics .enter-pill {
+  background: #4338ca;
 }
 
 .tag-row {
